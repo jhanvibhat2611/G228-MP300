@@ -34,3 +34,8 @@ On the shared last 90 rows, v1 MAE is 0.774222 GB and v2 MAE is 0.572795 GB.
 V2 is about 26.0% lower, exceeding the required 12% reduction, so version 2
 remains the champion. The holdout output has 250 predictions in source ID order
 and exactly the columns record_id,prediction.
+
+The monitoring command checks that the computed promotion decision agrees with
+the registered champion alias. Before writing predictions it compares the
+serving model against that registered version on every holdout row, then uses
+the registered champion for the output. A mismatch stops the command.

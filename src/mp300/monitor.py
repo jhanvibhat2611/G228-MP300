@@ -106,6 +106,20 @@ def registered_model_path(name: str, version: int) -> Path:
     return model_path
 
 
+def champion_version() -> int:
+    """Read the registered champion without changing the MLflow database."""
+    if not MLFLOW_DB.is_file():
+        raise FileNotFoundError(f"MLflow registry not found: {MLFLOW_DB}")
+    with sqlite3.connect(f"file:{MLFLOW_DB.resolve()}?mode=ro", uri=True) as database:
+        row = database.execute(
+            "SELECT version FROM registered_model_aliases WHERE name = ? AND alias = ?",
+            (MODEL_NAME, "champion"),
+        ).fetchone()
+    if row is None:
+        raise ValueError("The registered model has no champion alias")
+    return int(row[0])
+
+
 def _load_model(reference: str) -> Any:
     if reference.startswith("models:/"):
         try:
@@ -209,9 +223,19 @@ def main() -> None:
     output_path = args.prediction_output
     if not output_path.is_absolute():
         output_path = PROJECT_ROOT / output_path
-    champion = _load_model(args.champion_model)
+    version = champion_version()
+    expected_version = 2 if decision == "promote" else 1
+    if version != expected_version:
+        raise ValueError(f"Champion version {version} disagrees with decision {decision}")
+    champion = _load_model(f"models:/{MODEL_NAME}/{version}")
+    deployed = _load_model(args.champion_model)
+    holdout = pd.read_csv(holdout_path)
+    if not np.allclose(_predict(champion, holdout), _predict(deployed, holdout),
+                       rtol=1e-10, atol=1e-10):
+        raise ValueError("Deployed model predictions disagree with the registered champion")
+    print(f"Verified registered champion version {version} and deployed predictions")
     save_holdout_predictions(champion, holdout_path, output_path)
-    print(f"Saved 250 holdout predictions to {output_path.relative_to(PROJECT_ROOT)}")
+    print(f"Saved 250 holdout predictions to {output_path}")
 
 
 if __name__ == "__main__":
