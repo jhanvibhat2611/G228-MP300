@@ -117,5 +117,11 @@ def test_predict_with_saved_pipeline():
 
         assert response.status_code == 200, response.text
         assert isfinite(response.json()["prediction"])
+        # Serving must preserve the raw request units and the model feature order.
+        import pandas as pd
+        expected = main.load_model().predict(
+            pd.DataFrame([PAYLOAD], columns=main.FEATURE_COLUMNS)
+        )[0]
+        assert response.json()["prediction"] == pytest.approx(float(expected))
     finally:
         main.load_model.cache_clear()
