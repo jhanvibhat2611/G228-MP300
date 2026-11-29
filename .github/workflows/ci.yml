@@ -1,13 +1,10 @@
-name: MP300 CI
-
 on:
   push:
-    branches:
-      - main
-      - kunal/mlops-deployment
   pull_request:
     branches:
       - main
+
+name: MP300 CI
 
 jobs:
   test:
