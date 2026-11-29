@@ -77,3 +77,17 @@ JSON to stdout, with customer inputs excluded.
 
 Run `python -m pytest -q` for the test suite. The API tests use a temporary
 joblib artifact and run without the raw CSVs.
+
+## Monitor drift and generate holdout predictions
+
+After placing the original train.csv and later.csv in data/raw/, run:
+
+~~~bash
+python -m src.mp300.monitor
+~~~
+
+The command reads Hardik's registered v1/v2 artifacts from mlflow.db in
+read-only mode, calculates PSI and group MAE, confirms the promotion decision,
+and writes predictions/holdout_predictions.csv. It does not run training or
+modify MLflow artifacts. The calculation and recorded results are described in
+reports/monitoring_split.md.
